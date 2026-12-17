@@ -1,0 +1,64 @@
+# ============================================================
+#  识字识数 —— Git 忽略规则
+#  目的：密钥、密码、构建工具链、临时缓存 一律不进仓库
+# ============================================================
+
+# ---------- 密钥 / 密码（绝对不能上传） ----------
+*.jks
+*.keystore
+*.p12
+*.pfx
+keystore.properties
+secrets.properties
+*.pem
+*.key
+
+# 环境变量文件
+.env
+.env.*
+!.env.example
+
+# ---------- 构建工具链（体积大，可重新下载） ----------
+jdk-*/
+jdk-*.zip
+sdk/
+sdk-tmp/
+cmdline-tools*.zip
+platform-*.zip
+build-tools*.zip
+platform-tools*.zip
+
+# ---------- 编译中间产物 ----------
+out/
+build/
+*.class
+*.dex
+*.apk.idsig
+*.flat
+gen/
+
+# ---------- 浏览器测试留下的临时目录 ----------
+pvud/
+_udv/
+_udv*/
+.chrome-profile/
+
+# ---------- 系统 / 编辑器 ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ---------- 日志 ----------
+*.log
+npm-debug.log*
+yarn-debug.log*
+
+# ---------- 依赖（如有） ----------
+node_modules/
+__pycache__/
+*.pyc
