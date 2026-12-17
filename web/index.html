@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f7f3e8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>识字识数</title>
+<style>
+  :root{
+    --bg:#f7f3e8;
+    --card:#ffffff;
+    --ink:#2b2b2b;
+    --sub:#8a8378;
+    --line:#e6dfd0;
+    --red:#d9534f;
+    --green:#4a9d6a;
+    --blue:#3f7fc1;
+    --gold:#c9922b;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",sans-serif;
+    display:flex;flex-direction:column;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    touch-action:manipulation;
+    overflow:hidden;
+  }
+  header{
+    flex:0 0 auto;padding:14px 16px 8px;
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  header .title{font-size:19px;font-weight:700;letter-spacing:1px;}
+  header .stat{font-size:13px;color:var(--sub);}
+  main{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 14px 12px;}
+  nav{
+    flex:0 0 auto;display:flex;border-top:1px solid var(--line);background:#fffef9;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  nav button{
+    flex:1;border:0;background:transparent;padding:10px 0 12px;font-size:13px;
+    color:var(--sub);font-family:inherit;
+  }
+  nav button .ic{display:block;font-size:19px;line-height:1.2;}
+  nav button.on{color:var(--red);font-weight:700;}
+
+  .page{display:none;}
+  .page.on{display:block;}
+
+  /* ---------- 认字 ---------- */
+  .bigcard{
+    background:var(--card);border-radius:20px;padding:20px 16px 16px;
+    box-shadow:0 2px 10px rgba(120,100,60,.08);
+    text-align:center;margin-top:6px;
+  }
+  .glyph{
+    font-size:110px;line-height:1.05;font-weight:600;
+    letter-spacing:4px;color:#1f1f1f;
+    font-family:"Kaiti SC","KaiTi","STKaiti","Noto Serif CJK SC",serif;
+    user-select:none;
+  }
+  .pinyin{font-size:22px;color:var(--gold);margin-top:6px;letter-spacing:2px;}
+  .word{margin-top:14px;font-size:17px;color:var(--blue);}
+  .sent{margin-top:8px;font-size:16px;color:var(--sub);line-height:1.6;}
+  .row{display:flex;margin-top:16px;}
+  .row > .btn + .btn{margin-left:8px;}
+  .btn{
+    flex:1;border:0;border-radius:14px;padding:14px 0;font-size:16px;font-family:inherit;
+    background:#efe9db;color:var(--ink);font-weight:600;
+  }
+  .btn:active{transform:scale(.97);}
+  .btn.primary{background:var(--red);color:#fff;}
+  .btn.ok{background:var(--green);color:#fff;}
+  .btn:disabled{opacity:.35;}
+  .idx{text-align:center;font-size:13px;color:var(--sub);margin-top:12px;}
+  .bar{height:6px;background:#e6dfd0;border-radius:3px;margin-top:12px;overflow:hidden;}
+  .bar i{display:block;height:100%;background:var(--green);width:0;transition:width .25s;}
+
+  /* ---------- 认数 ---------- */
+  .numgrid{display:grid;grid-template-columns:repeat(5,1fr);grid-gap:8px;gap:8px;margin-top:10px;}
+  .numcell{
+    height:58px;border-radius:12px;background:var(--card);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:600;
+    color:var(--ink);font-family:inherit;
+  }
+  .numcell:active{background:#efe9db;}
+  .numcell.done{background:#e8f5ec;border-color:#b9dcc4;color:var(--green);}
+
+  .numview{background:var(--card);border-radius:20px;padding:22px 16px;text-align:center;
+    box-shadow:0 2px 10px rgba(120,100,60,.08);margin-top:10px;}
+  .numview .n{font-size:88px;font-weight:700;color:var(--blue);line-height:1;}
+  .numview .cn{font-size:26px;color:var(--gold);margin-top:10px;letter-spacing:3px;}
+  .numview .dots{margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;}
+  .numview .dots span{width:14px;height:14px;border-radius:50%;background:var(--red);opacity:.85;margin:3px;}
+
+  /* ---------- 练习 ---------- */
+  .quiz{background:var(--card);border-radius:20px;padding:20px 16px;margin-top:8px;
+    box-shadow:0 2px 10px rgba(120,100,60,.08);text-align:center;}
+  .quiz .q{font-size:17px;color:var(--sub);margin-bottom:14px;}
+  .dotbox{display:flex;flex-wrap:wrap;justify-content:center;margin:6px 0 18px;min-height:60px;}
+  .dotbox b{width:20px;height:20px;border-radius:50%;background:var(--red);display:block;margin:4px;}
+  .opts{display:grid;grid-template-columns:1fr 1fr;grid-gap:10px;gap:10px;}
+  .opts button{
+    padding:20px 0;font-size:26px;font-weight:700;border-radius:14px;border:1px solid var(--line);
+    background:#fff;color:var(--ink);font-family:inherit;
+  }
+  .opts button.right{background:var(--green);color:#fff;border-color:var(--green);}
+  .opts button.wrong{background:#f3d6d5;color:var(--red);border-color:#e6b9b7;}
+  .cmp{display:flex;justify-content:center;margin:8px 0 16px;}
+  .cmp button{
+    flex:1;max-width:46%;padding:26px 0;font-size:40px;font-weight:700;border-radius:16px;
+    border:1px solid var(--line);background:#fff;color:var(--blue);font-family:inherit;
+  }
+  .cmp button + button{margin-left:12px;}
+  .cmp button.right{background:var(--green);color:#fff;border-color:var(--green);}
+  .cmp button.wrong{background:#f3d6d5;color:var(--red);border-color:#e6b9b7;}
+  .tip{margin-top:14px;font-size:15px;min-height:22px;color:var(--green);font-weight:600;}
+  .tip.bad{color:var(--red);}
+  .hint{margin-top:10px;font-size:12px;color:var(--sub);line-height:1.7;text-align:left;
+    background:#fbf8ef;border-radius:12px;padding:10px 12px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title">识字识数</div>
+  <div class="stat" id="stat">已认 0 字</div>
+</header>
+
+<main>
+  <!-- 认字 -->
+  <section class="page on" id="p-zi">
+    <div class="bigcard">
+      <div class="glyph" id="glyph">人</div>
+      <div class="pinyin" id="py">rén</div>
+      <div class="word" id="wd">大人</div>
+      <div class="sent" id="st">大人牵着小孩走。</div>
+      <div class="row">
+        <button class="btn" id="btnPrev">上一个</button>
+        <button class="btn primary" id="btnSay">读一遍</button>
+        <button class="btn" id="btnNext">下一个</button>
+      </div>
+      <div class="row">
+        <button class="btn ok" id="btnKnow">学会了 ✓</button>
+      </div>
+      <div class="bar"><i id="barI"></i></div>
+      <div class="idx" id="idx">第 1 / 100 个</div>
+    </div>
+    <div class="hint">小提示：先让孩子看字形、听发音，再跟着说一遍。点「学会了」记录进度，进度会存在这台手机上，关掉再打开还在。</div>
+  </section>
+
+  <!-- 认数 -->
+  <section class="page" id="p-shu">
+    <div class="numview">
+      <div class="n" id="numBig">10</div>
+      <div class="cn" id="numCn">十</div>
+      <div class="dots" id="numDots"></div>
+      <div class="row">
+        <button class="btn primary" id="btnNumSay">读一遍</button>
+      </div>
+    </div>
+    <div class="numgrid" id="numGrid"></div>
+    <div class="hint">小提示：点下面任意一个数字，上面会显示它的写法和中文读法。绿色表示已经点过。</div>
+  </section>
+
+  <!-- 练习 -->
+  <section class="page" id="p-lian">
+    <div class="quiz">
+      <div class="q" id="qText">数一数，有几个？</div>
+      <div id="qBody"></div>
+      <div class="tip" id="qTip"></div>
+    </div>
+    <div class="row">
+      <button class="btn" id="btnMode">换个题型</button>
+      <button class="btn primary" id="btnAgain">再出一题</button>
+    </div>
+    <div class="hint">题型一「数一数」：数清红点的个数，从四个答案里选。题型二「比大小」：点出比较大的那个数。答对会自动出下一题。</div>
+  </section>
+</main>
+
+<nav>
+  <button class="on" data-page="p-zi"><span class="ic">字</span>认字</button>
+  <button data-page="p-shu"><span class="ic">数</span>认数</button>
+  <button data-page="p-lian"><span class="ic">练</span>练习</button>
+</nav>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ================= 数据 ================= */
+  // [汉字, 拼音, 组词, 例句]
+  var ZI = [
+    ["人","rén","大人","大人牵着小孩走。"],
+    ["口","kǒu","口水","我张开大口吃饭。"],
+    ["手","shǒu","小手","我用小手画画。"],
+    ["大","dà","大人","这个苹果很大。"],
+    ["小","xiǎo","小鸟","小鸟在树上唱歌。"],
+    ["上","shàng","上面","书放在桌子上面。"],
+    ["下","xià","下面","小猫在桌子下面。"],
+    ["天","tiān","蓝天","今天的天空很蓝。"],
+    ["地","dì","大地","大地长出了小草。"],
+    ["水","shuǐ","喝水","我口渴了要喝水。"],
+    ["火","huǒ","火车","火车跑得很快。"],
+    ["山","shān","高山","远处有一座高山。"],
+    ["石","shí","石头","河边有很多石头。"],
+    ["田","tián","田地","田地里种着稻子。"],
+    ["土","tǔ","泥土","花种在泥土里。"],
+    ["日","rì","日出","早上起来看日出。"],
+    ["月","yuè","月亮","晚上的月亮很亮。"],
+    ["星","xīng","星星","天上有很多星星。"],
+    ["云","yún","白云","白云像棉花糖。"],
+    ["雨","yǔ","下雨","今天下雨了。"],
+    ["风","fēng","大风","大风把树叶吹跑了。"],
+    ["雪","xuě","雪花","雪花落在手心里。"],
+    ["花","huā","花朵","花朵开得很漂亮。"],
+    ["草","cǎo","小草","小草从土里钻出来。"],
+    ["树","shù","大树","大树上有一只小鸟。"],
+    ["木","mù","木头","桌子是木头做的。"],
+    ["林","lín","树林","树林里很安静。"],
+    ["鸟","niǎo","小鸟","小鸟会飞。"],
+    ["鱼","yú","小鱼","小鱼在水里游。"],
+    ["虫","chóng","虫子","草地上有虫子。"],
+    ["马","mǎ","小马","小马跑得很快。"],
+    ["牛","niú","牛奶","我每天喝牛奶。"],
+    ["羊","yáng","山羊","山羊在吃草。"],
+    ["猪","zhū","小猪","小猪在睡觉。"],
+    ["狗","gǒu","小狗","小狗汪汪叫。"],
+    ["猫","māo","小猫","小猫喜欢吃鱼。"],
+    ["鸡","jī","公鸡","公鸡早上打鸣。"],
+    ["鸭","yā","鸭子","鸭子会游泳。"],
+    ["兔","tù","兔子","兔子爱吃萝卜。"],
+    ["象","xiàng","大象","大象的鼻子很长。"],
+    ["我","wǒ","我们","我们一起去玩。"],
+    ["你","nǐ","你好","你好，很高兴认识你。"],
+    ["他","tā","他们","他们在踢球。"],
+    ["爸","bà","爸爸","爸爸带我去公园。"],
+    ["妈","mā","妈妈","妈妈给我讲故事。"],
+    ["爷","yé","爷爷","爷爷在下棋。"],
+    ["奶","nǎi","奶奶","奶奶做的饭很好吃。"],
+    ["哥","gē","哥哥","哥哥比我高。"],
+    ["弟","dì","弟弟","弟弟在玩积木。"],
+    ["姐","jiě","姐姐","姐姐会弹钢琴。"],
+    ["妹","mèi","妹妹","妹妹笑得很甜。"],
+    ["家","jiā","回家","我放学回家。"],
+    ["门","mén","大门","请把大门关上。"],
+    ["窗","chuāng","窗户","窗户外面有一棵树。"],
+    ["床","chuáng","小床","这是我自己的小床。"],
+    ["桌","zhuō","桌子","桌子上有一本书。"],
+    ["椅","yǐ","椅子","请坐在椅子上。"],
+    ["书","shū","看书","我喜欢看书。"],
+    ["笔","bǐ","铅笔","我用铅笔写字。"],
+    ["纸","zhǐ","白纸","白纸上画着一幅画。"],
+    ["学","xué","上学","我每天去上学。"],
+    ["校","xiào","学校","学校里有小朋友。"],
+    ["老","lǎo","老师","老师教我们认字。"],
+    ["师","shī","老师","老师很温柔。"],
+    ["友","yǒu","朋友","他是我的好朋友。"],
+    ["好","hǎo","好人","他是个好人。"],
+    ["爱","ài","爱心","我爱爸爸妈妈。"],
+    ["心","xīn","开心","今天我很开心。"],
+    ["笑","xiào","微笑","她对我微笑。"],
+    ["哭","kū","哭了","弟弟哭了。"],
+    ["走","zǒu","走路","我走路去上学。"],
+    ["跑","pǎo","跑步","我每天早上跑步。"],
+    ["跳","tiào","跳高","他能跳得很高。"],
+    ["飞","fēi","飞机","飞机在云上面飞。"],
+    ["看","kàn","看书","我在看书。"],
+    ["听","tīng","听话","我在听音乐。"],
+    ["说","shuō","说话","他在说话。"],
+    ["吃","chī","吃饭","我们该吃饭了。"],
+    ["喝","hē","喝水","多喝水身体好。"],
+    ["睡","shuì","睡觉","早点睡觉身体好。"],
+    ["红","hóng","红色","苹果是红色的。"],
+    ["黄","huáng","黄色","香蕉是黄色的。"],
+    ["蓝","lán","蓝色","天空是蓝色的。"],
+    ["绿","lǜ","绿色","小草是绿色的。"],
+    ["白","bái","白云","白云在天上飘。"],
+    ["黑","hēi","黑夜","黑夜里有星星。"],
+    ["一","yī","一个","我有一个苹果。"],
+    ["二","èr","二月","二月天气很冷。"],
+    ["三","sān","三天","我在奶奶家玩了三天。"],
+    ["四","sì","四季","一年有四季。"],
+    ["五","wǔ","五指","我一只手有五根手指。"],
+    ["六","liù","六月","六月天气很热。"],
+    ["七","qī","七天","一星期有七天。"],
+    ["八","bā","八月","八月放暑假。"],
+    ["九","jiǔ","九个","操场上有九个小朋友。"],
+    ["十","shí","十个","我有十个手指头。"],
+    ["多","duō","很多","天上有很多云。"],
+    ["少","shǎo","很少","杯子里的水很少。"],
+    ["来","lái","来了","妈妈回来了。"],
+    ["去","qù","出去","我们出去玩吧。"]
+  ];
+
+  /* ================= 存储 ================= */
+  var KEY_KNOWN = "sz_known_v1";
+  var KEY_LAST  = "sz_last_v1";
+  var KEY_NUM   = "sz_num_v1";
+
+  function load(k, def){
+    try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : def; }catch(e){ return def; }
+  }
+  function save(k, v){
+    try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){}
+  }
+
+  var known = load(KEY_KNOWN, {});      // { "人": 1 }
+  var numSeen = load(KEY_NUM, {});      // { "10": 1 }
+  var cur = load(KEY_LAST, 0);
+  if(typeof cur !== "number" || cur < 0 || cur >= ZI.length) cur = 0;
+
+  /* ================= 语音 ================= */
+  var canSpeak = ("speechSynthesis" in window) && ("SpeechSynthesisUtterance" in window);
+  function speak(text){
+    if(!canSpeak) return;
+    try{
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = "zh-CN";
+      u.rate = 0.75;
+      u.pitch = 1.05;
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
+  if(!canSpeak){
+    var bs = document.getElementById("btnSay");
+    var bn = document.getElementById("btnNumSay");
+    if(bs) bs.style.display = "none";
+    if(bn) bn.style.display = "none";
+  }
+
+  /* ================= 认字 ================= */
+  var glyph = document.getElementById("glyph");
+  var pyEl  = document.getElementById("py");
+  var wdEl  = document.getElementById("wd");
+  var stEl  = document.getElementById("st");
+  var idxEl = document.getElementById("idx");
+  var barI  = document.getElementById("barI");
+  var statEl= document.getElementById("stat");
+  var btnKnow = document.getElementById("btnKnow");
+
+  function knownCount(){
+    var n = 0;
+    for(var k in known){ if(known.hasOwnProperty(k)) n++; }
+    return n;
+  }
+
+  function renderZi(){
+    var z = ZI[cur];
+    glyph.textContent = z[0];
+    pyEl.textContent  = z[1];
+    wdEl.textContent  = z[2];
+    stEl.textContent  = z[3];
+    idxEl.textContent = "第 " + (cur + 1) + " / " + ZI.length + " 个";
+    var pct = Math.round(knownCount() / ZI.length * 100);
+    barI.style.width = pct + "%";
+    statEl.textContent = "已认 " + knownCount() + " 字";
+    btnKnow.textContent = known[z[0]] ? "已学会 ✓" : "学会了 ✓";
+    btnKnow.style.opacity = known[z[0]] ? ".6" : "1";
+    document.getElementById("btnPrev").disabled = (cur === 0);
+    document.getElementById("btnNext").disabled = (cur === ZI.length - 1);
+    save(KEY_LAST, cur);
+  }
+
+  document.getElementById("btnPrev").onclick = function(){
+    if(cur > 0){ cur--; renderZi(); }
+  };
+  document.getElementById("btnNext").onclick = function(){
+    if(cur < ZI.length - 1){ cur++; renderZi(); }
+  };
+  document.getElementById("btnSay").onclick = function(){
+    var z = ZI[cur];
+    speak(z[0] + "，" + z[2]);
+  };
+  btnKnow.onclick = function(){
+    known[ZI[cur][0]] = 1;
+    save(KEY_KNOWN, known);
+    renderZi();
+  };
+  // 点大字也能听
+  glyph.onclick = function(){ speak(ZI[cur][0] + "，" + ZI[cur][2]); };
+
+  /* ================= 认数 ================= */
+  function cn(n){
+    var d = ["零","一","二","三","四","五","六","七","八","九"];
+    if(n === 0) return "零";
+    if(n === 100) return "一百";
+    if(n < 10) return d[n];
+    var t = Math.floor(n / 10), o = n % 10;
+    var s = (t === 1) ? "十" : (d[t] + "十");
+    if(o) s += d[o];
+    return s;
+  }
+
+  var numBig  = document.getElementById("numBig");
+  var numCn   = document.getElementById("numCn");
+  var numDots = document.getElementById("numDots");
+  var numGrid = document.getElementById("numGrid");
+  var curNum  = 10;
+
+  function showNum(n){
+    curNum = n;
+    numBig.textContent = String(n);
+    numCn.textContent  = cn(n);
+    numDots.innerHTML = "";
+    var cnt = Math.min(n, 100);
+    for(var i = 0; i < cnt; i++){
+      var s = document.createElement("span");
+      numDots.appendChild(s);
+    }
+    if(n === 0){ numDots.innerHTML = '<span style="width:auto;height:auto;border-radius:0;background:transparent;color:#8a8378;font-size:15px;">（一个也没有）</span>'; }
+    numSeen[String(n)] = 1;
+    save(KEY_NUM, numSeen);
+    var cells = numGrid.getElementsByTagName("button");
+    for(var j = 0; j < cells.length; j++){
+      if(Number(cells[j].getAttribute("data-n")) === n) cells[j].className = "numcell done";
+    }
+  }
+
+  (function buildGrid(){
+    for(var i = 0; i <= 100; i++){
+      var b = document.createElement("button");
+      b.className = "numcell";
+      b.setAttribute("data-n", String(i));
+      b.textContent = String(i);
+      b.onclick = (function(v){
+        return function(){ showNum(v); speak(cn(v)); };
+      })(i);
+      numGrid.appendChild(b);
+    }
+  })();
+
+  document.getElementById("btnNumSay").onclick = function(){ speak(cn(curNum)); };
+
+  /* ================= 练习 ================= */
+  var qText = document.getElementById("qText");
+  var qBody = document.getElementById("qBody");
+  var qTip  = document.getElementById("qTip");
+  var mode  = 0; // 0=数一数 1=比大小
+  var locked = false;
+
+  function rnd(a, b){ return a + Math.floor(Math.random() * (b - a + 1)); }
+
+  function newQuiz(){
+    locked = false;
+    qTip.textContent = "";
+    qTip.className = "tip";
+    qBody.innerHTML = "";
+    if(mode === 0) quizCount(); else quizCompare();
+  }
+
+  function quizCount(){
+    qText.textContent = "数一数，有几个？";
+    var n = rnd(2, 20);
+    var box = document.createElement("div");
+    box.className = "dotbox";
+    for(var i = 0; i < n; i++){
+      var b = document.createElement("b");
+      box.appendChild(b);
+    }
+    qBody.appendChild(box);
+
+    // 生成 4 个选项
+    var opts = [n];
+    while(opts.length < 4){
+      var c = n + rnd(-3, 3);
+      if(c >= 1 && c <= 25 && opts.indexOf(c) === -1) opts.push(c);
+    }
+    opts.sort(function(){ return Math.random() - 0.5; });
+
+    var wrap = document.createElement("div");
+    wrap.className = "opts";
+    for(var k = 0; k < opts.length; k++){
+      var btn = document.createElement("button");
+      btn.textContent = String(opts[k]);
+      btn.onclick = (function(val){
+        return function(){
+          if(locked) return;
+          if(val === n){
+            locked = true;
+            this.className = "right";
+            qTip.textContent = "对啦！一共 " + n + " 个。";
+            speak(cn(n));
+            setTimeout(newQuiz, 1100);
+          }else{
+            this.className = "wrong";
+            qTip.textContent = "再数一遍试试～";
+            qTip.className = "tip bad";
+          }
+        };
+      })(opts[k]);
+      wrap.appendChild(btn);
+    }
+    qBody.appendChild(wrap);
+  }
+
+  function quizCompare(){
+    qText.textContent = "点出比较大的那个数";
+    var a = rnd(1, 100);
+    var b = rnd(1, 100);
+    while(b === a){ b = rnd(1, 100); }
+    var big = Math.max(a, b);
+
+    var wrap = document.createElement("div");
+    wrap.className = "cmp";
+    var pair = [a, b].sort(function(){ return Math.random() - 0.5; });
+    for(var i = 0; i < pair.length; i++){
+      var btn = document.createElement("button");
+      btn.textContent = String(pair[i]);
+      btn.onclick = (function(val){
+        return function(){
+          if(locked) return;
+          if(val === big){
+            locked = true;
+            this.className = "right";
+            qTip.textContent = "对了！" + big + " 比 " + Math.min(a,b) + " 大。";
+            speak(big + " 比 " + Math.min(a,b) + " 大");
+            setTimeout(newQuiz, 1100);
+          }else{
+            this.className = "wrong";
+            qTip.textContent = "再想一想～";
+            qTip.className = "tip bad";
+          }
+        };
+      })(pair[i]);
+      wrap.appendChild(btn);
+    }
+    qBody.appendChild(wrap);
+  }
+
+  document.getElementById("btnAgain").onclick = newQuiz;
+  document.getElementById("btnMode").onclick = function(){
+    mode = mode === 0 ? 1 : 0;
+    this.textContent = mode === 0 ? "换个题型" : "换个题型";
+    newQuiz();
+  };
+
+  /* ================= 导航 ================= */
+  var navBtns = document.querySelectorAll("nav button");
+  for(var i = 0; i < navBtns.length; i++){
+    navBtns[i].onclick = function(){
+      var id = this.getAttribute("data-page");
+      var pages = document.querySelectorAll(".page");
+      for(var j = 0; j < pages.length; j++){
+        pages[j].className = "page" + (pages[j].id === id ? " on" : "");
+      }
+      for(var k = 0; k < navBtns.length; k++){
+        navBtns[k].className = (navBtns[k] === this) ? "on" : "";
+      }
+      if(id === "p-lian" && !qBody.children.length) newQuiz();
+      window.scrollTo(0, 0);
+    };
+  }
+
+  /* ================= 启动 ================= */
+  renderZi();
+  showNum(10);
+})();
+</script>
+</body>
+</html>
